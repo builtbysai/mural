@@ -6,66 +6,50 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Mural — Tile</title>
-<style>
-  :root{--bg:#0c0d12;--panel:#15171f;--line:#262a38;--txt:#eef1f8;--dim:#9aa3b8;--acc:#ffb347;--acc2:#5dd3ff}
-  *{box-sizing:border-box}
-  [hidden]{display:none!important}
-  html,body{margin:0;height:100%;background:#000;color:var(--txt);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
-  #stage{position:fixed;inset:0}
-  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg);padding:24px;text-align:center;z-index:5}
-  .code{font-size:52px;font-weight:800;letter-spacing:10px;color:var(--acc)}
-  button{background:#22263a;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px 20px;font-size:17px;cursor:pointer}
-  button.primary{background:var(--acc);color:#1a1206;border-color:var(--acc);font-weight:800;font-size:20px;padding:16px 34px}
-  input{background:#0e1017;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:22px;text-align:center;letter-spacing:6px;text-transform:uppercase;width:220px}
-  .hint{color:var(--dim);font-size:14px;max-width:340px}
-  #hud{position:fixed;left:0;right:0;bottom:0;background:rgba(10,11,16,.88);backdrop-filter:blur(6px);padding:12px 14px;z-index:6;display:none}
-  #hud.show{display:block}
-  #hud .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:6px 0}
-  #hud .title{font-weight:700}
-  .nudge{width:52px;height:52px;font-size:20px;padding:0}
-  #badge{position:fixed;top:10px;left:10px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;font-size:13px;z-index:4;display:none}
-  #waiting .spin{width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}
-  @keyframes sp{to{transform:rotate(360deg)}}
-</style>
+<title>Mural · Tile</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="mural.css">
 </head>
-<body>
+<body class="join-body">
 <div id="stage"></div>
 <div id="badge"></div>
 
 <div class="overlay" id="joinScreen">
-  <div style="font-size:26px;font-weight:800">Mural<span style="color:var(--acc)">.</span></div>
-  <div class="code" id="roomLabel">····</div>
-  <div id="codeEntry" hidden>
-    <input id="codeInput" maxlength="6" placeholder="CODE" autocomplete="off">
+  <div class="wordmark">Mural<span class="dot">.</span></div>
+  <div>
+    <div class="room-label">Room</div>
+    <div class="room-code" id="roomLabel">····</div>
   </div>
-  <button class="primary" id="joinBtn">TAP TO JOIN</button>
-  <div class="hint" id="joinHint">This screen becomes one tile of the wall. Lay it flat with the others, then tap.</div>
-  <div class="hint" id="iosHint" hidden>iPhone: for true fullscreen, tap Share → Add to Home Screen, then open Mural from the icon.</div>
+  <div id="codeEntry" hidden>
+    <input class="code-input" id="codeInput" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
+  </div>
+  <button class="btn primary join-btn" id="joinBtn" type="button">Tap to join</button>
+  <p class="hint" id="joinHint" style="margin:0">This screen becomes one tile of the wall. Lay it flat with the others, then tap.</p>
+  <p class="hint" id="iosHint" style="margin:0" hidden>On iPhone, tap Share, then Add to Home Screen, and open Mural from the icon for true fullscreen.</p>
 </div>
 
 <div class="overlay" id="waiting" hidden>
-  <div class="spin"></div>
-  <div style="font-size:20px;font-weight:700">Waiting for the host…</div>
-  <div class="hint">Room <b id="waitCode"></b>. Make sure the host page is open with this code. This screen connects by itself when the host appears.</div>
+  <div class="wait-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="wait-title">Waiting for the host</div>
+  <div class="room-code" id="waitCode" style="font-size:clamp(34px,10vw,52px)"></div>
+  <p class="hint" style="margin:0">Keep the host page open with this code. This screen connects on its own when the host appears.</p>
 </div>
 
-<div id="hud">
-  <div class="row"><span class="title" id="hudTitle">Tile</span><span class="hint" id="hudSub"></span></div>
-  <div class="row">
-    <button class="nudge" data-nudge="0,-5">↑</button>
+<div id="hud" role="dialog" aria-label="Tile controls">
+  <div class="hud-head"><span class="hud-title" id="hudTitle">Tile</span><span class="hud-sub" id="hudSub"></span></div>
+  <div class="nudge-pad">
+    <button class="btn nudge n-up" data-nudge="0,-5" type="button" aria-label="Nudge up"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    <button class="btn nudge n-left" data-nudge="-5,0" type="button" aria-label="Nudge left"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
+    <button class="btn nudge n-down" data-nudge="0,5" type="button" aria-label="Nudge down"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button>
+    <button class="btn nudge n-right" data-nudge="5,0" type="button" aria-label="Nudge right"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
   </div>
-  <div class="row">
-    <button class="nudge" data-nudge="-5,0">←</button>
-    <button class="nudge" data-nudge="0,5">↓</button>
-    <button class="nudge" data-nudge="5,0">→</button>
+  <div class="hud-actions">
+    <button class="btn" id="hudFs" type="button">Fullscreen</button>
+    <button class="btn" id="hudPattern" type="button" aria-expanded="false">Aligning?</button>
+    <button class="btn quiet" id="hudLeave" type="button">Leave wall</button>
   </div>
-  <div class="row">
-    <button id="hudFs">Fullscreen</button>
-    <button id="hudPattern">Pattern?</button>
-    <button id="hudLeave">Leave wall</button>
-  </div>
-  <div class="row hint">Arrows nudge this screen's window so lines continue across bezels. Fine calibration lives on the host.</div>
+  <p class="hint hud-help" id="hudHelp" hidden>Ask the host to switch the content to Test pattern. Then nudge this screen until the lines and the circle run straight across the gap. Fine calibration lives on the host page.</p>
+  <p class="hint hud-help">Arrows move this screen's window a few pixels at a time. Tap the picture to hide these controls.</p>
 </div>
 
 <script src="mural.js"></script>
@@ -97,19 +81,24 @@ function myCell(){
   const t = state && state.tiles ? state.tiles[tileId] : null;
   return t ? t.cell : -2;
 }
+let badgeTimer = null;
+function showBadge(){
+  $('badge').style.display='block';
+  clearTimeout(badgeTimer);
+  badgeTimer = setTimeout(()=>{ if (!$('hud').classList.contains('show')) $('badge').style.display='none'; }, 4000);
+}
 function applyState(){
   if (!state) return;
   const cell = myCell();
-  if (cell < 0){ showWaiting('Connected — waiting for the host to assign this screen a cell.'); return; }
+  if (cell < 0){ showWaiting('Connected. Waiting for the host to give this screen a cell.'); return; }
   $('waiting').hidden = true;
   stage.setState(state, cell, myCal());
   const { cols, rows } = state.grid;
   const cx = cell % cols, cy = Math.floor(cell / cols);
-  $('badge').style.display='block';
   $('badge').textContent = `Tile ${cell+1} · row ${cy+1}, col ${cx+1} of ${cols}×${rows}`;
+  showBadge();
   $('hudTitle').textContent = `Tile ${cell+1} of ${cols*rows}`;
   $('hudSub').textContent = `row ${cy+1}, column ${cx+1} · ${innerWidth}×${innerHeight}`;
-  setTimeout(()=>{ if (!$('hud').classList.contains('show')) $('badge').style.display='none'; }, 4000);
 }
 function showWaiting(msg){
   if (!joined) return;
@@ -174,10 +163,20 @@ $('joinBtn').onclick = ()=>{
   showWaiting();
   goFullscreen(); keepAwake(); connect();
 };
-$('stage').addEventListener('click', ()=>{
-  $('hud').classList.toggle('show');
-  $('badge').style.display = $('hud').classList.contains('show') ? 'block' : 'none';
-});
+
+// HUD: tap picture to toggle, auto-hides after 5s idle
+let hudTimer = null;
+function hudWake(){
+  clearTimeout(hudTimer);
+  hudTimer = setTimeout(()=>{ $('hud').classList.remove('show'); $('badge').style.display='none'; }, 5000);
+}
+function toggleHud(){
+  const show = !$('hud').classList.contains('show');
+  $('hud').classList.toggle('show', show);
+  $('badge').style.display = show ? 'block' : 'none';
+  if (show) hudWake(); else clearTimeout(hudTimer);
+}
+$('stage').addEventListener('click', toggleHud);
 document.querySelectorAll('[data-nudge]').forEach(b=> b.onclick = e=>{
   e.stopPropagation();
   const [dx,dy] = b.dataset.nudge.split(',').map(Number);
@@ -185,10 +184,16 @@ document.querySelectorAll('[data-nudge]').forEach(b=> b.onclick = e=>{
   const next = { dx: cal.dx+dx, dy: cal.dy+dy, scale: cal.scale };
   if (state && state.tiles[tileId]) Object.assign(state.tiles[tileId], next);
   transport.send({ type:'cal', id:tileId, ...next });
-  applyState();
+  applyState(); hudWake();
 });
-$('hudFs').onclick = e=>{ e.stopPropagation(); goFullscreen(); };
-$('hudPattern').onclick = e=>{ e.stopPropagation(); alert('Ask the host to switch content to “Test pattern”, then nudge until the lines and circle continue across screens.'); };
+$('hudFs').onclick = e=>{ e.stopPropagation(); goFullscreen(); hudWake(); };
+$('hudPattern').onclick = e=>{
+  e.stopPropagation();
+  const help = $('hudHelp');
+  help.hidden = !help.hidden;
+  e.currentTarget.setAttribute('aria-expanded', String(!help.hidden));
+  hudWake();
+};
 $('hudLeave').onclick = e=>{ e.stopPropagation(); location.href = 'index.html'; };
 let rzT=null;
 addEventListener('resize', ()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ sendHello(); applyState(); }, 250); });

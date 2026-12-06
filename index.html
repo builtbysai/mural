@@ -2,162 +2,176 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mural — Host</title>
-<style>
-  :root{--bg:#0c0d12;--panel:#15171f;--line:#262a38;--txt:#eef1f8;--dim:#9aa3b8;--acc:#ffb347;--acc2:#5dd3ff;--ok:#4ade80;--bad:#f87171}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  header{padding:18px 20px 6px;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
-  h1{font-size:30px;margin:0;letter-spacing:.5px}
-  h1 .dot{color:var(--acc)}
-  .sub{color:var(--dim)}
-  main{display:grid;grid-template-columns:400px 1fr;gap:16px;padding:14px 20px 40px;max-width:1500px;margin:0 auto}
-  @media(max-width:900px){main{grid-template-columns:1fr}}
-  section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
-  h2{font-size:15px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);margin:0 0 12px}
-  .code{font-size:44px;font-weight:800;letter-spacing:8px;color:var(--acc)}
-  .joinurl{word-break:break-all;color:var(--acc2);font-size:14px}
-  button{background:#22263a;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:15px;cursor:pointer}
-  button:hover{border-color:var(--acc2)}
-  button.primary{background:var(--acc);color:#1a1206;border-color:var(--acc);font-weight:700}
-  button.active{background:var(--acc2);color:#06222e;border-color:var(--acc2);font-weight:700}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-  label{color:var(--dim);font-size:14px}
-  input[type=text],input[type=url],input[type=number],select{background:#0e1017;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:15px;width:100%}
-  input[type=range]{width:100%}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-  .hint{color:var(--dim);font-size:13.5px}
-  .dotst{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);vertical-align:middle}
-  .dotst.on{background:var(--ok)}
-  #previewWrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
-  #preview{position:absolute;inset:0}
-  .cell{position:absolute;border:2px solid rgba(93,211,255,.75);cursor:grab;display:flex;align-items:flex-start;justify-content:flex-start}
-  .cell.sel{border-color:var(--acc);background:rgba(255,179,71,.08)}
-  .cell span{background:rgba(0,0,0,.65);color:#fff;font-weight:700;padding:2px 8px;border-radius:0 0 8px 0;font-size:14px}
-  .cell.off{border-style:dashed;border-color:rgba(248,113,113,.6)}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .val{color:var(--acc);font-weight:700}
-  a{color:var(--acc2)}
-  #qr{background:#fff;border-radius:10px;padding:6px}
-  .bigbtn{font-size:17px;padding:12px 18px}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mural · Host</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="mural.css">
 </head>
 <body>
-<header>
-  <h1>Mural<span class="dot">.</span></h1>
-  <div class="sub">Turn a pile of phones &amp; tablets into one big screen.</div>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Mural<span class="dot">.</span></a>
+  <span class="tag">Many screens. One picture.</span>
+  <span class="spacer"></span>
+  <span class="pill" id="relayPill"><span class="dot wait" id="relayPillDot"></span><span id="relayPillText">Relay connecting</span></span>
+  <span class="pill" id="tilePill">0 screens</span>
 </header>
-<main>
-  <div>
-    <section>
-      <h2>1 · Room</h2>
-      <div class="code" id="roomCode">····</div>
-      <div class="row"><img id="qr" width="180" height="180" alt="Join QR code">
-        <div style="flex:1;min-width:180px">
-          <div class="hint">On each phone/tablet, scan or open:</div>
-          <div class="joinurl" id="joinUrl"></div>
-          <div class="row">
-            <button id="copyJoin">Copy link</button>
-            <button id="newRoom">New room</button>
-          </div>
-          <div class="row">
-            <button id="openTile">Open a tile window</button>
-            <a href="demo.html"><button type="button">Demo wall</button></a>
-          </div>
+
+<div class="wrap">
+<div class="layout">
+
+  <section class="block area-hero" aria-labelledby="roomH">
+    <h2 id="roomH"><span class="num">01</span> Room <span class="aside">Screens join with this code.</span></h2>
+    <div class="hero-grid">
+      <div class="hero-main">
+        <div class="hero-top">
+          <div class="room-label">Room code</div>
+          <div class="room-code" id="roomCode">····</div>
+          <p class="room-sub">On each phone or tablet, scan the code or open the link. Each screen becomes one tile of the wall.</p>
+        </div>
+        <div class="join-row">
+          <div class="join-field" id="joinUrl" aria-label="Join link"></div>
+          <button class="btn primary" id="copyJoin" type="button">Copy link</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="openTile" type="button">Open a tile window</button>
+          <button class="btn quiet" id="newRoom" type="button">New room</button>
+          <a class="btn quiet" href="demo.html">Demo wall</a>
+        </div>
+        <div class="relay-row">
+          <label class="flabel" for="relayUrl">Relay</label>
+          <input type="url" id="relayUrl" placeholder="wss://mural-relay.your-name.workers.dev" autocomplete="off" spellcheck="false">
+          <div class="status-line"><span class="dot wait" id="relayDot"></span><span id="relayState">Connecting to the relay.</span></div>
+          <p class="hint">The relay lets screens on other networks find this room. Clear the field to run same-device only, with tile windows in this browser.</p>
         </div>
       </div>
-      <label>Relay URL (pre-filled with the live relay — phones anywhere can join)</label>
-      <input type="url" id="relayUrl" placeholder="wss://mural-relay.your-name.workers.dev">
-      <div class="hint"><span class="dotst" id="relayDot"></span> <span id="relayState">Same-device mode (BroadcastChannel) — tile windows in this browser connect with no server.</span></div>
-    </section>
+      <figure class="qr-card" style="margin:0">
+        <div id="qr" role="img" aria-label="QR code for the join link"></div>
+        <figcaption>SCAN TO JOIN</figcaption>
+      </figure>
+    </div>
+  </section>
 
-    <section>
-      <h2>2 · Content</h2>
-      <div class="tabs" id="kindTabs">
-        <button data-kind="piece" class="active">Generative</button>
-        <button data-kind="image">Image</button>
-        <button data-kind="video">Video</button>
-        <button data-kind="url">Web piece</button>
-        <button data-kind="pattern">Test pattern</button>
+  <section class="block area-stage" aria-labelledby="stageH">
+    <h2 id="stageH"><span class="num">02</span> The wall <span class="aside">Tap a tile to select it. Drag to shift its window.</span></h2>
+    <div class="stage-frame" id="previewWrap"><div id="preview"></div><div id="cells"></div></div>
+    <div class="cal-block">
+      <div class="slider-row"><h2 style="margin:0;font:500 19px/1.2 var(--font-display)">Calibration</h2><span class="val" id="selName">No tile selected</span></div>
+      <p class="hint" id="selHint">Tap a tile on the wall, then drag it or use the sliders until the picture lines up across screens.</p>
+      <div class="cal-grid">
+        <div>
+          <div class="slider-row"><label class="flabel" for="dx" style="margin:0">Shift X</label><span class="val" id="dxVal">0</span></div>
+          <input type="range" id="dx" min="-200" max="200" value="0">
+        </div>
+        <div>
+          <div class="slider-row"><label class="flabel" for="dy" style="margin:0">Shift Y</label><span class="val" id="dyVal">0</span></div>
+          <input type="range" id="dy" min="-200" max="200" value="0">
+        </div>
+        <div>
+          <div class="slider-row"><label class="flabel" for="sc" style="margin:0">Scale</label><span class="val" id="scVal">1.00</span></div>
+          <input type="range" id="sc" min="80" max="125" value="100">
+        </div>
+        <div style="display:flex;align-items:end"><button class="btn quiet" id="resetCal" type="button">Reset this tile</button></div>
       </div>
-      <div id="pane-piece">
-        <label>Built-in piece (rendered on every device — perfect sync, no streaming)</label>
-        <select id="pieceSel"></select>
-        <div class="hint">Each screen draws the same deterministic piece through its own window. Frame-locked across devices.</div>
-      </div>
-      <div id="pane-image" hidden>
-        <label>Image URL</label>
-        <input type="url" id="imgUrl" placeholder="https://…/picture.jpg">
-        <div class="row"><button id="imgUrlGo">Use URL</button>
-        <label style="flex:1">or file <input type="file" id="imgFile" accept="image/*"></label></div>
-        <div class="hint">Files up to ~3 MB are sent to tiles directly. Bigger: host the image and use its URL.</div>
-      </div>
-      <div id="pane-video" hidden>
-        <label>Video URL (mp4/webm, CORS-friendly host)</label>
-        <input type="url" id="vidUrl" placeholder="https://…/clip.mp4">
-        <div class="row"><button id="vidGo">Use video</button></div>
-        <div class="hint">Tiles clock-sync playback to the shared epoch and correct drift continuously.</div>
-      </div>
-      <div id="pane-url" hidden>
-        <label>Generative piece URL (any web page / canvas piece)</label>
-        <input type="url" id="webUrl" placeholder="https://builtbysai.com/generative-doodles/951/">
-        <div class="row"><button id="webGo">Use web piece</button>
-        <button id="webReload">Reload on all tiles</button></div>
-        <div class="hint">Spatially sliced on every screen. Temporal sync is exact only if the piece derives time from the wall clock; “Reload on all” roughly re-aligns rAF-based pieces.</div>
-      </div>
-      <div id="pane-pattern" hidden>
-        <div class="hint">Alignment grid with tile numbers. Lines and the circle should continue across screens once bezel + calibration are right.</div>
-      </div>
-      <div class="row">
-        <button id="playBtn" class="primary bigbtn">Pause</button>
-        <button id="restartBtn">Restart clock</button>
-      </div>
-    </section>
+    </div>
+  </section>
 
-    <section>
-      <h2>3 · Wall &amp; grid</h2>
-      <div class="row" id="aspectRow">
-        <button data-aspect="1920x1080" class="active">16:9</button>
-        <button data-aspect="1600x1200">4:3</button>
-        <button data-aspect="1200x1200">1:1</button>
-        <button data-aspect="1080x1920">9:16</button>
+  <section class="block area-content" aria-labelledby="contentH">
+    <h2 id="contentH"><span class="num">03</span> Content</h2>
+    <div class="seg" id="kindTabs" role="tablist" aria-label="Content type">
+      <button type="button" data-kind="piece" class="active">Generative</button>
+      <button type="button" data-kind="image">Image</button>
+      <button type="button" data-kind="video">Video</button>
+      <button type="button" data-kind="url">Web piece</button>
+      <button type="button" data-kind="pattern">Test pattern</button>
+    </div>
+
+    <div id="pane-piece" class="field">
+      <label class="flabel" for="pieceSel">Built-in piece</label>
+      <select id="pieceSel"></select>
+      <p class="hint">Every screen draws the same piece from the same clock, so the slices stay in step. Nothing is streamed.</p>
+    </div>
+
+    <div id="pane-image" class="field" hidden>
+      <label class="flabel" for="imgUrl">Image URL</label>
+      <input type="url" id="imgUrl" placeholder="https://example.com/picture.jpg">
+      <div class="btn-row">
+        <button class="btn" id="imgUrlGo" type="button">Use URL</button>
+        <label class="btn quiet file-btn">Choose a file<input type="file" id="imgFile" accept="image/*"></label>
       </div>
-      <div class="grid2">
-        <div><label>Wall width</label><input type="number" id="wallW" value="1920"></div>
-        <div><label>Wall height</label><input type="number" id="wallH" value="1080"></div>
+      <p class="hint">Files up to about 3 MB go straight to the screens. For anything bigger, host the image and use its URL.</p>
+    </div>
+
+    <div id="pane-video" class="field" hidden>
+      <label class="flabel" for="vidUrl">Video URL</label>
+      <input type="url" id="vidUrl" placeholder="https://example.com/clip.mp4">
+      <div class="btn-row"><button class="btn" id="vidGo" type="button">Use video</button></div>
+      <p class="hint">MP4 or WebM from a host that allows cross-origin playback. Screens sync to the shared clock and correct drift as they go.</p>
+    </div>
+
+    <div id="pane-url" class="field" hidden>
+      <label class="flabel" for="webUrl">Web piece URL</label>
+      <input type="url" id="webUrl" placeholder="https://builtbysai.com/generative-doodles/951/">
+      <div class="btn-row">
+        <button class="btn" id="webGo" type="button">Use web piece</button>
+        <button class="btn quiet" id="webReload" type="button">Reload on all screens</button>
       </div>
-      <div class="row"><label><input type="checkbox" id="autoGrid" checked> Auto grid from tile count</label></div>
-      <div class="grid2">
-        <div><label>Columns</label><input type="number" id="cols" value="2" min="1" max="12"></div>
-        <div><label>Rows</label><input type="number" id="rows" value="2" min="1" max="12"></div>
-      </div>
-      <label>Bezel compensation — picture hidden behind each bezel gap: <span class="val" id="bezelVal">24</span> px</label>
+      <p class="hint">Any web page, sliced across the wall. Timing matches exactly only when the piece reads the wall clock. Reload brings frame-driven pieces back into step.</p>
+    </div>
+
+    <div id="pane-pattern" class="field" hidden>
+      <p class="hint" style="margin-top:0">An alignment grid with tile numbers. When the bezel and calibration are right, the lines and the circle run straight across screens.</p>
+    </div>
+
+    <div class="btn-row" style="margin-top:var(--s5)">
+      <button class="btn primary big" id="playBtn" type="button">Pause</button>
+      <button class="btn" id="restartBtn" type="button">Restart clock</button>
+    </div>
+  </section>
+
+  <section class="block area-wall" aria-labelledby="wallH">
+    <h2 id="wallH"><span class="num">04</span> Wall and grid</h2>
+    <label class="flabel">Wall shape</label>
+    <div class="seg seg-4" id="aspectRow" aria-label="Wall shape">
+      <button type="button" data-aspect="1920x1080" class="active">16:9</button>
+      <button type="button" data-aspect="1600x1200">4:3</button>
+      <button type="button" data-aspect="1200x1200">1:1</button>
+      <button type="button" data-aspect="1080x1920">9:16</button>
+    </div>
+    <div class="grid2 field">
+      <div><label class="flabel" for="wallW">Width (px)</label><input type="number" id="wallW" value="1920"></div>
+      <div><label class="flabel" for="wallH">Height (px)</label><input type="number" id="wallH" value="1080"></div>
+    </div>
+    <div class="field">
+      <label class="switch"><input type="checkbox" id="autoGrid" checked> Grid follows the screen count</label>
+    </div>
+    <div class="grid2 field">
+      <div><label class="flabel" for="cols">Columns</label><input type="number" id="cols" value="2" min="1" max="12"></div>
+      <div><label class="flabel" for="rows">Rows</label><input type="number" id="rows" value="2" min="1" max="12"></div>
+    </div>
+    <div class="field">
+      <div class="slider-row"><label class="flabel" for="bezel" style="margin:0">Bezel gap</label><span class="val"><span id="bezelVal">24</span> px</span></div>
       <input type="range" id="bezel" min="0" max="160" value="24">
-    </section>
-  </div>
+      <p class="hint">How much of the picture hides behind the frame between two screens. Raise it until lines run straight across the gap.</p>
+    </div>
+  </section>
 
-  <div>
-    <section>
-      <h2>Preview — click a tile, drag to calibrate</h2>
-      <div id="previewWrap"><div id="preview"></div><div id="cells"></div></div>
-      <div class="hint" id="selHint">No tile selected. Dragging shifts that screen's window; use sliders for fine control.</div>
-      <div class="grid2">
-        <div><label>Shift X <span class="val" id="dxVal">0</span></label><input type="range" id="dx" min="-200" max="200" value="0"></div>
-        <div><label>Shift Y <span class="val" id="dyVal">0</span></label><input type="range" id="dy" min="-200" max="200" value="0"></div>
-        <div><label>Scale <span class="val" id="scVal">1.00</span></label><input type="range" id="sc" min="80" max="125" value="100"></div>
-        <div style="align-self:end"><button id="resetCal">Reset tile calibration</button></div>
-      </div>
-    </section>
-    <section>
-      <h2>Tiles <span id="tileCount" class="hint"></span></h2>
-      <table><thead><tr><th></th><th>Tile</th><th>Screen</th><th>Cell</th><th>Status</th></tr></thead>
-      <tbody id="tileRows"><tr><td colspan="5" class="hint">No tiles yet — open the join link on a phone or a tile window.</td></tr></tbody></table>
-    </section>
-  </div>
-</main>
+  <section class="block area-tiles" aria-labelledby="tilesH">
+    <h2 id="tilesH"><span class="num">05</span> Screens <span class="aside" id="tileCount"></span></h2>
+    <ul class="tiles-list" id="tileRows"></ul>
+    <div class="empty-box" id="tilesEmpty"><b>No screens yet.</b><br>Open the join link on a phone, or use “Open a tile window” above.</div>
+  </section>
+
+</div>
+
+<footer class="foot">
+  <span>Mural. A wall of screens showing one picture.</span>
+  <span class="spacer"></span>
+  <a href="demo.html">Demo wall</a>
+  <a href="piece.html">Built-in pieces</a>
+</footer>
+</div>
+
+<script src="qr.js"></script>
 <script src="mural.js"></script>
 <script>
 (function(){
@@ -186,11 +200,24 @@ function save(){ try{ localStorage.setItem('mural_host_'+room, JSON.stringify(st
 let relayUrl = localStorage.getItem('mural_relay') || 'wss://mural-relay.saihanswissle.workers.dev';
 $('relayUrl').value = relayUrl;
 let transport;
+function setRelayStatus(kind, text){
+  const dot = $('relayDot'), pdot = $('relayPillDot');
+  dot.className = 'dot' + (kind==='on' ? ' on' : kind==='wait' ? ' wait' : '');
+  pdot.className = 'dot' + (kind==='on' ? ' on' : kind==='wait' ? ' wait' : '');
+  $('relayState').textContent = text;
+  $('relayPillText').textContent = kind==='on' ? 'Relay connected' : kind==='wait' ? 'Relay connecting' : 'Same-device only';
+}
+function refreshRelayStatus(){
+  if (!relayUrl) setRelayStatus('off', 'Same-device mode. Tile windows in this browser connect with no server.');
+  else if (transport && transport.wsOpen) setRelayStatus('on', 'Relay connected. Screens anywhere can join this room.');
+  else setRelayStatus('wait', 'Connecting to the relay. Same-device windows already work.');
+}
 function makeTransport(){
   transport = new Transport(room, relayUrl || null, onMsg);
-  transport.onWsOpen = () => { $('relayDot').classList.add('on'); $('relayState').textContent='Relay connected — phones anywhere can join.'; broadcast(); };
-  if (!relayUrl){ $('relayDot').classList.remove('on'); $('relayState').textContent='Same-device mode (BroadcastChannel) — tile windows in this browser connect with no server.'; }
+  transport.onWsOpen = () => { refreshRelayStatus(); broadcast(); };
+  refreshRelayStatus();
 }
+setInterval(refreshRelayStatus, 1500);
 function broadcast(){ transport.send({ type:'state', state }); save(); }
 function onMsg(m){
   if (m.type === 'hello') {
@@ -246,14 +273,25 @@ function joinUrl(){
   return u.toString();
 }
 function renderJoin(){
-  $('joinUrl').textContent = joinUrl();
-  const qr = $('qr');
-  qr.onerror = () => { qr.style.display='none'; };
-  qr.style.display='';
-  qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=8&data=' + encodeURIComponent(joinUrl());
+  const url = joinUrl();
+  $('joinUrl').textContent = url;
+  const box = $('qr');
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    box.innerHTML = qr.createSvgTag(6, 0);
+  } catch (e) {
+    box.innerHTML = '';
+  }
 }
 renderJoin();
-$('copyJoin').onclick = () => navigator.clipboard && navigator.clipboard.writeText(joinUrl());
+$('copyJoin').onclick = () => {
+  const btn = $('copyJoin');
+  const done = () => { btn.textContent = 'Copied'; setTimeout(()=>{ btn.textContent = 'Copy link'; }, 1600); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(joinUrl()).then(done, done);
+  else done();
+};
 $('newRoom').onclick = () => { location.hash = '#room=' + roomCode(); location.reload(); };
 $('openTile').onclick = () => window.open(joinUrl(), '_blank');
 $('relayUrl').addEventListener('change', e => {
@@ -286,7 +324,7 @@ pieceSel.onchange = ()=>{ state.content.piece = pieceSel.value; state.epoch=Date
 $('imgUrlGo').onclick = ()=>{ state.content.url=$('imgUrl').value.trim(); state.content.dataUrl=''; broadcast(); previewStage.setState(state,-1); };
 $('imgFile').onchange = e=>{
   const f = e.target.files[0]; if(!f) return;
-  if (f.size > 3*1024*1024){ alert('Image over ~3 MB — host it and use the URL instead.'); return; }
+  if (f.size > 3*1024*1024){ alert('That image is over about 3 MB. Host it somewhere and use its URL instead.'); return; }
   const r = new FileReader();
   r.onload = ()=>{ state.content.dataUrl=r.result; state.content.url=''; broadcast(); previewStage.setState(state,-1); };
   r.readAsDataURL(f);
@@ -350,7 +388,7 @@ function renderCells(){
     d.className = 'cell' + (c===selectedCell?' sel':'') + (id?'':' off');
     d.style.left = (ox + r.x*s)+'px'; d.style.top = (oy + r.y*s)+'px';
     d.style.width = (r.w*s)+'px'; d.style.height = (r.h*s)+'px';
-    d.innerHTML = `<span>${c+1}${id?'':' · empty'}</span>`;
+    d.innerHTML = `<span class="chip">${c+1}${id?'':' · empty'}</span>`;
     d.dataset.cell = c;
     layer.appendChild(d);
   }
@@ -358,10 +396,11 @@ function renderCells(){
 function syncCalUI(){
   const id = selectedCell===null?null:tileIdForCell(selectedCell);
   const t = id?state.tiles[id]:null;
+  $('selName').textContent = id ? `Tile ${selectedCell+1}` : 'No tile selected';
   $('selHint').textContent = id
-    ? `Tile ${selectedCell+1} selected (${id.slice(0,6)}…). Drag on the preview or use sliders.`
-    : (selectedCell===null ? 'No tile selected. Dragging shifts that screen’s window; use sliders for fine control.'
-                            : `Cell ${selectedCell+1} has no tile yet.`);
+    ? `Tile ${selectedCell+1} is selected. Drag it on the wall, or use the sliders for fine moves.`
+    : (selectedCell===null ? 'Tap a tile on the wall, then drag it or use the sliders until the picture lines up across screens.'
+                            : `Cell ${selectedCell+1} has no screen yet. It fills in when a screen joins.`);
   $('dx').value = t?t.dx:0; $('dy').value = t?t.dy:0; $('sc').value = t?Math.round(t.scale*100):100;
   $('dxVal').textContent = t?t.dx:0; $('dyVal').textContent = t?t.dy:0; $('scVal').textContent = t?t.scale.toFixed(2):'1.00';
 }
@@ -401,20 +440,22 @@ function renderTiles(){
   const now = Date.now();
   const ids = Object.keys(tiles);
   const online = ids.filter(id=>now-tiles[id].lastSeen<8000).length;
-  $('tileCount').textContent = ids.length?`(${online} online / ${ids.length} known)`:'';
-  const tb = $('tileRows');
-  if (!ids.length){ tb.innerHTML='<tr><td colspan="5" class="hint">No tiles yet — open the join link on a phone or a tile window.</td></tr>'; return; }
+  $('tileCount').textContent = ids.length?`${online} online, ${ids.length} known`:'';
+  $('tilePill').textContent = online===1 ? '1 screen' : `${online} screens`;
+  $('tilesEmpty').hidden = ids.length>0;
+  const ul = $('tileRows');
+  if (!ids.length){ ul.innerHTML=''; return; }
   const total = state.grid.cols*state.grid.rows;
-  tb.innerHTML = ids.map(id=>{
+  ul.innerHTML = ids.map(id=>{
     const t=tiles[id], st=state.tiles[id]||{cell:0};
     const on = now-t.lastSeen<8000;
-    const opts = Array.from({length:total},(_,c)=>`<option value="${c}" ${c===st.cell?'selected':''}>${c+1}</option>`).join('');
-    return `<tr><td><span class="dotst ${on?'on':''}"></span></td><td>${id.slice(0,8)}</td>
-      <td>${t.w}×${t.h} @${t.dpr}x</td>
-      <td><select data-tile="${id}" class="cellSel">${opts}</select></td>
-      <td>${on?'online':'offline'}</td></tr>`;
+    const opts = Array.from({length:total},(_,c)=>`<option value="${c}" ${c===st.cell?'selected':''}>Cell ${c+1}</option>`).join('');
+    return `<li><span class="dot ${on?'on':''}"></span>
+      <span><span class="tid">${id.slice(0,8)}</span><br><span class="tmeta">${t.w}×${t.h} @${t.dpr}x</span></span>
+      <select data-tile="${id}" class="cellSel" aria-label="Cell for tile ${id.slice(0,8)}">${opts}</select>
+      <span class="tstate ${on?'on':''}">${on?'online':'offline'}</span></li>`;
   }).join('');
-  tb.querySelectorAll('.cellSel').forEach(sel=> sel.onchange=()=>{
+  ul.querySelectorAll('.cellSel').forEach(sel=> sel.onchange=()=>{
     const id=sel.dataset.tile, cell=+sel.value;
     // swap with whoever holds that cell
     for (const [oid,ot] of Object.entries(state.tiles)) if (oid!==id && ot.cell===cell) ot.cell = state.tiles[id].cell;

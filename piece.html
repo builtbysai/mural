@@ -2,25 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mural — built-in pieces</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mural · Built-in pieces</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="mural.css">
 <style>
-  body{margin:0;background:#0c0d12;color:#eef1f8;font:16px/1.45 system-ui,sans-serif}
-  header{padding:16px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-  h1{font-size:22px;margin:0}
-  button{background:#22263a;color:#eef1f8;border:1px solid #262a38;border-radius:10px;padding:8px 14px;cursor:pointer}
-  button.active{background:#ffb347;color:#1a1206;font-weight:700}
-  #stage{position:relative;width:100%;height:calc(100vh - 74px);background:#000}
-  .hint{color:#9aa3b8;font-size:14px}
+  body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+  #stage{position:relative;flex:1;min-height:0;background:#000}
+  .piece-bar{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
+  .piece-bar .hint{margin:0}
 </style>
 </head>
 <body>
-<header>
-  <h1>Mural pieces</h1>
-  <button data-piece="tide" class="active">Tide Lines</button>
-  <button data-piece="bloom">Bloom</button>
-  <span class="hint">Deterministic loops — the same frame on every device at the same moment. This is what the wall slices up. <a href="demo.html" style="color:#5dd3ff">See the demo wall →</a></span>
+<header class="topbar">
+  <a class="wordmark" href="index.html">Mural<span class="dot">.</span></a>
+  <span class="tag">Built-in pieces</span>
+  <span class="spacer"></span>
+  <a class="btn quiet" href="demo.html">Demo wall</a>
+  <a class="btn primary" href="index.html">Host a wall</a>
 </header>
+<div style="padding:12px clamp(16px,4vw,32px);border-bottom:1px solid var(--line);background:var(--card)">
+  <div class="piece-bar">
+    <div class="seg" style="flex:0 1 340px">
+      <button type="button" data-piece="tide" class="active">Tide Lines</button>
+      <button type="button" data-piece="bloom">Bloom</button>
+    </div>
+    <p class="hint">Each piece is a pure function of time. Every screen computes the same frame at the same moment, so the wall slices line up with no streaming.</p>
+  </div>
+</div>
 <div id="stage"></div>
 <script src="mural.js"></script>
 <script>
