@@ -76,7 +76,7 @@ const { Stage, Transport } = Mural;
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 let room = (qs.get('room') || '').toUpperCase();
-const relay = qs.get('relay') || '';
+const relay = qs.get('relay') || 'wss://mural-relay.saihanswissle.workers.dev';
 
 let tileId = sessionStorage.getItem('mural_tile_id_tab') || localStorage.getItem('mural_tile_id');
 if (!tileId){ tileId = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2)); localStorage.setItem('mural_tile_id', tileId); }

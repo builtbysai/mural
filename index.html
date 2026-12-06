@@ -69,7 +69,7 @@
           </div>
         </div>
       </div>
-      <label>Relay URL (optional, for phones on other networks — see relay/README)</label>
+      <label>Relay URL (pre-filled with the live relay — phones anywhere can join)</label>
       <input type="url" id="relayUrl" placeholder="wss://mural-relay.your-name.workers.dev">
       <div class="hint"><span class="dotst" id="relayDot"></span> <span id="relayState">Same-device mode (BroadcastChannel) — tile windows in this browser connect with no server.</span></div>
     </section>
@@ -183,7 +183,7 @@ let selectedCell = null;
 function save(){ try{ localStorage.setItem('mural_host_'+room, JSON.stringify(state)); }catch{} }
 
 // ---------- transport ----------
-let relayUrl = localStorage.getItem('mural_relay') || '';
+let relayUrl = localStorage.getItem('mural_relay') || 'wss://mural-relay.saihanswissle.workers.dev';
 $('relayUrl').value = relayUrl;
 let transport;
 function makeTransport(){
