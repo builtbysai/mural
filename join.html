@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mural — Tile</title>
+<style>
+  :root{--bg:#0c0d12;--panel:#15171f;--line:#262a38;--txt:#eef1f8;--dim:#9aa3b8;--acc:#ffb347;--acc2:#5dd3ff}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;background:#000;color:var(--txt);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  #stage{position:fixed;inset:0}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg);padding:24px;text-align:center;z-index:5}
+  .code{font-size:52px;font-weight:800;letter-spacing:10px;color:var(--acc)}
+  button{background:#22263a;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px 20px;font-size:17px;cursor:pointer}
+  button.primary{background:var(--acc);color:#1a1206;border-color:var(--acc);font-weight:800;font-size:20px;padding:16px 34px}
+  input{background:#0e1017;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:22px;text-align:center;letter-spacing:6px;text-transform:uppercase;width:220px}
+  .hint{color:var(--dim);font-size:14px;max-width:340px}
+  #hud{position:fixed;left:0;right:0;bottom:0;background:rgba(10,11,16,.88);backdrop-filter:blur(6px);padding:12px 14px;z-index:6;display:none}
+  #hud.show{display:block}
+  #hud .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:6px 0}
+  #hud .title{font-weight:700}
+  .nudge{width:52px;height:52px;font-size:20px;padding:0}
+  #badge{position:fixed;top:10px;left:10px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;font-size:13px;z-index:4;display:none}
+  #waiting .spin{width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="badge"></div>
+
+<div class="overlay" id="joinScreen">
+  <div style="font-size:26px;font-weight:800">Mural<span style="color:var(--acc)">.</span></div>
+  <div class="code" id="roomLabel">····</div>
+  <div id="codeEntry" hidden>
+    <input id="codeInput" maxlength="6" placeholder="CODE" autocomplete="off">
+  </div>
+  <button class="primary" id="joinBtn">TAP TO JOIN</button>
+  <div class="hint" id="joinHint">This screen becomes one tile of the wall. Lay it flat with the others, then tap.</div>
+  <div class="hint" id="iosHint" hidden>iPhone: for true fullscreen, tap Share → Add to Home Screen, then open Mural from the icon.</div>
+</div>
+
+<div class="overlay" id="waiting" hidden>
+  <div class="spin"></div>
+  <div style="font-size:20px;font-weight:700">Waiting for the host…</div>
+  <div class="hint">Room <b id="waitCode"></b>. Make sure the host page is open with this code. This screen connects by itself when the host appears.</div>
+</div>
+
+<div id="hud">
+  <div class="row"><span class="title" id="hudTitle">Tile</span><span class="hint" id="hudSub"></span></div>
+  <div class="row">
+    <button class="nudge" data-nudge="0,-5">↑</button>
+  </div>
+  <div class="row">
+    <button class="nudge" data-nudge="-5,0">←</button>
+    <button class="nudge" data-nudge="0,5">↓</button>
+    <button class="nudge" data-nudge="5,0">→</button>
+  </div>
+  <div class="row">
+    <button id="hudFs">Fullscreen</button>
+    <button id="hudPattern">Pattern?</button>
+    <button id="hudLeave">Leave wall</button>
+  </div>
+  <div class="row hint">Arrows nudge this screen's window so lines continue across bezels. Fine calibration lives on the host.</div>
+</div>
+
+<script src="mural.js"></script>
+<script>
+(function(){
+'use strict';
+const { Stage, Transport } = Mural;
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+let room = (qs.get('room') || '').toUpperCase();
+const relay = qs.get('relay') || '';
+
+let tileId = sessionStorage.getItem('mural_tile_id_tab') || localStorage.getItem('mural_tile_id');
+if (!tileId){ tileId = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2)); localStorage.setItem('mural_tile_id', tileId); }
+
+if (!room){ $('codeEntry').hidden = false; $('roomLabel').textContent=''; }
+else $('roomLabel').textContent = room;
+$('waitCode').textContent = room;
+if (/iPhone/.test(navigator.userAgent) && !navigator.standalone) $('iosHint').hidden = false;
+
+const stage = new Stage($('stage'));
+let state = null, joined = false, transport = null, lastStateAt = 0;
+
+function myCal(){
+  const t = state && state.tiles ? state.tiles[tileId] : null;
+  return t ? { dx:t.dx||0, dy:t.dy||0, scale:t.scale||1 } : { dx:0, dy:0, scale:1 };
+}
+function myCell(){
+  const t = state && state.tiles ? state.tiles[tileId] : null;
+  return t ? t.cell : -2;
+}
+function applyState(){
+  if (!state) return;
+  const cell = myCell();
+  if (cell < 0){ showWaiting('Connected — waiting for the host to assign this screen a cell.'); return; }
+  $('waiting').hidden = true;
+  stage.setState(state, cell, myCal());
+  const { cols, rows } = state.grid;
+  const cx = cell % cols, cy = Math.floor(cell / cols);
+  $('badge').style.display='block';
+  $('badge').textContent = `Tile ${cell+1} · row ${cy+1}, col ${cx+1} of ${cols}×${rows}`;
+  $('hudTitle').textContent = `Tile ${cell+1} of ${cols*rows}`;
+  $('hudSub').textContent = `row ${cy+1}, column ${cx+1} · ${innerWidth}×${innerHeight}`;
+  setTimeout(()=>{ if (!$('hud').classList.contains('show')) $('badge').style.display='none'; }, 4000);
+}
+function showWaiting(msg){
+  if (!joined) return;
+  $('waiting').hidden = false;
+  if (msg) $('waiting').querySelector('.hint').innerHTML = msg;
+}
+function sendHello(){
+  if (!transport) return;
+  transport.send({ type:'hello', id:tileId, w:innerWidth, h:innerHeight, dpr:devicePixelRatio||1 });
+}
+function onMsg(m){
+  if (m.type === 'state'){
+    state = m.state; lastStateAt = Date.now();
+    applyState();
+  } else if (m.type === 'sync'){
+    stage.clock.addBeacon(m.hostNow, Date.now());
+  } else if (m.type === 'pong' && m.to === tileId){
+    stage.clock.addPong(m.t0, m.hostNow, Date.now());
+  } else if (m.type === 'reid' && m.to === transport.me){
+    // Another live tab already owns our stored id (same-device test
+    // windows share localStorage). Adopt a per-tab id and re-join.
+    tileId = m.newId;
+    sessionStorage.setItem('mural_tile_id_tab', tileId);
+    sendHello();
+  } else if (m.type === 'reload'){
+    if (state) stage.setState(state, myCell(), myCal());
+  }
+}
+function connect(){
+  transport = new Transport(room, relay || null, onMsg);
+  transport.onWsOpen = sendHello;
+  sendHello();
+  setInterval(()=>{ transport.send({ type:'alive', id:tileId }); }, 3000);
+  setInterval(()=>{ transport.send({ type:'ping', id:tileId, t0:Date.now() }); }, 5000);
+  setInterval(()=>{
+    if (joined && Date.now()-lastStateAt > 7000){ showWaiting(); sendHello(); }
+  }, 4000);
+}
+async function keepAwake(){
+  try {
+    await navigator.wakeLock.request('screen');
+    document.addEventListener('visibilitychange', async ()=>{
+      if (document.visibilityState==='visible'){ try{ await navigator.wakeLock.request('screen'); }catch{} sendHello(); }
+    });
+  } catch {}
+}
+function goFullscreen(){
+  const el = document.documentElement;
+  try {
+    const p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
+    if (p && p.catch) p.catch(()=>{});
+  } catch {}
+}
+$('joinBtn').onclick = ()=>{
+  if (!room){
+    room = $('codeInput').value.trim().toUpperCase();
+    if (room.length < 3){ $('joinHint').textContent='Enter the room code from the host screen.'; return; }
+    $('roomLabel').textContent = room; $('waitCode').textContent = room;
+  }
+  joined = true;
+  $('joinScreen').hidden = true;
+  showWaiting();
+  goFullscreen(); keepAwake(); connect();
+};
+$('stage').addEventListener('click', ()=>{
+  $('hud').classList.toggle('show');
+  $('badge').style.display = $('hud').classList.contains('show') ? 'block' : 'none';
+});
+document.querySelectorAll('[data-nudge]').forEach(b=> b.onclick = e=>{
+  e.stopPropagation();
+  const [dx,dy] = b.dataset.nudge.split(',').map(Number);
+  const cal = myCal();
+  const next = { dx: cal.dx+dx, dy: cal.dy+dy, scale: cal.scale };
+  if (state && state.tiles[tileId]) Object.assign(state.tiles[tileId], next);
+  transport.send({ type:'cal', id:tileId, ...next });
+  applyState();
+});
+$('hudFs').onclick = e=>{ e.stopPropagation(); goFullscreen(); };
+$('hudPattern').onclick = e=>{ e.stopPropagation(); alert('Ask the host to switch content to “Test pattern”, then nudge until the lines and circle continue across screens.'); };
+$('hudLeave').onclick = e=>{ e.stopPropagation(); location.href = 'index.html'; };
+let rzT=null;
+addEventListener('resize', ()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ sendHello(); applyState(); }, 250); });
+})();
+</script>
+</body>
+</html>

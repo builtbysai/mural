@@ -1,0 +1,11 @@
+name = "mural-relay"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[[durable_objects.bindings]]
+name = "MURAL_ROOM"
+class_name = "MuralRoom"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["MuralRoom"]

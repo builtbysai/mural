@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mural — Demo wall</title>
+<style>
+  :root{--bg:#0c0d12;--panel:#15171f;--line:#262a38;--txt:#eef1f8;--dim:#9aa3b8;--acc:#ffb347;--acc2:#5dd3ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:18px 20px 4px}
+  h1{margin:0;font-size:28px} h1 .dot{color:var(--acc)}
+  .sub{color:var(--dim);max-width:760px}
+  main{padding:12px 20px 40px;max-width:1400px;margin:0 auto}
+  .controls{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-bottom:16px}
+  label{color:var(--dim);font-size:13px;display:block;margin-bottom:4px}
+  select,input[type=number]{background:#0e1017;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:15px}
+  input[type=range]{width:180px}
+  button{background:#22263a;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:15px;cursor:pointer}
+  button.primary{background:var(--acc);color:#1a1206;border-color:var(--acc);font-weight:700}
+  .val{color:var(--acc);font-weight:700}
+  #wall{display:grid;gap:14px;background:#05060a;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .tile{position:relative;aspect-ratio:16/10;background:#000;border-radius:6px;overflow:hidden;box-shadow:0 0 0 3px #1b1e29}
+  .tile .num{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.65);padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700;z-index:2}
+  .hint{color:var(--dim);font-size:14px}
+  a{color:var(--acc2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mural demo wall<span class="dot">.</span></h1>
+  <p class="sub">One page simulating a wall of separate screens. Each tile below renders only its own slice of the same picture — change the bezel slider and watch the picture continue <em>behind</em> the gaps, exactly as it would across real phones. Switch to the test pattern to check alignment.</p>
+</header>
+<main>
+  <div class="controls">
+    <div><label>Columns</label><input type="number" id="cols" value="2" min="1" max="6"></div>
+    <div><label>Rows</label><input type="number" id="rows" value="2" min="1" max="6"></div>
+    <div><label>Bezel compensation <span class="val" id="bezelVal">24</span> px</label><input type="range" id="bezel" min="0" max="160" value="24"></div>
+    <div><label>Content</label>
+      <select id="content">
+        <option value="piece:tide">Generative — Tide Lines</option>
+        <option value="piece:bloom">Generative — Bloom</option>
+        <option value="pattern">Test pattern</option>
+        <option value="image">Sample image</option>
+      </select>
+    </div>
+    <button id="playBtn" class="primary">Pause</button>
+    <div style="flex:1"></div>
+    <button id="liveTest">Open live test (host + tile windows)</button>
+    <a href="index.html"><button type="button">Host a real wall</button></a>
+  </div>
+  <div id="wall"></div>
+  <p class="hint">Every tile runs the same deterministic piece from the same clock — that is why the slices line up frame-for-frame. On real phones the shared clock comes from the host (see the host page). The live test opens a host window and a tile window in this browser; they find each other with no server.</p>
+</main>
+<script src="mural.js"></script>
+<script>
+(function(){
+'use strict';
+const { Stage, defaultState } = Mural;
+const $ = id => document.getElementById(id);
+const state = defaultState();
+state.content = { kind:'piece', piece:'tide', url:'', dataUrl:'' };
+let stages = [];
+
+function rebuild(){
+  const cols = +$('cols').value, rows = +$('rows').value;
+  state.grid = { cols, rows, auto:false };
+  state.bezel = +$('bezel').value;
+  $('bezelVal').textContent = state.bezel;
+  const wall = $('wall');
+  stages.forEach(s=>s.destroy()); stages = [];
+  wall.innerHTML = '';
+  wall.style.gridTemplateColumns = `repeat(${cols},1fr)`;
+  for (let c=0;c<cols*rows;c++){
+    const d = document.createElement('div');
+    d.className='tile';
+    d.innerHTML = `<div class="num">Tile ${c+1}</div><div style="position:absolute;inset:0"></div>`;
+    wall.appendChild(d);
+    const st = new Stage(d.lastChild);
+    st.setState(state, c, {dx:0,dy:0,scale:1});
+    stages.push(st);
+  }
+}
+function applyContent(){
+  const v = $('content').value;
+  if (v.startsWith('piece:')) state.content = { kind:'piece', piece:v.slice(6), url:'', dataUrl:'' };
+  else if (v==='pattern') state.content = { kind:'pattern', piece:'', url:'', dataUrl:'' };
+  else state.content = { kind:'image', piece:'', url:'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&q=80', dataUrl:'' };
+  state.epoch = Date.now(); state.playing = true; state.freezeT = 0; $('playBtn').textContent='Pause';
+  stages.forEach((s,i)=>s.setState(state,i,{dx:0,dy:0,scale:1}));
+}
+$('cols').onchange = $('rows').onchange = rebuild;
+$('bezel').oninput = ()=>{ state.bezel=+$('bezel').value; $('bezelVal').textContent=state.bezel; stages.forEach((s,i)=>s.setState(state,i,{dx:0,dy:0,scale:1})); };
+$('content').onchange = applyContent;
+$('playBtn').onclick = ()=>{
+  if (state.playing){ state.freezeT=(Date.now()-state.epoch)/1000; state.playing=false; $('playBtn').textContent='Play'; }
+  else { state.epoch=Date.now()-(state.freezeT||0)*1000; state.playing=true; $('playBtn').textContent='Pause'; }
+};
+$('liveTest').onclick = ()=>{
+  const room = Mural.roomCode();
+  window.open('index.html#room='+room, '_blank');
+  setTimeout(()=>window.open('join.html?room='+room, '_blank'), 600);
+};
+rebuild();
+})();
+</script>
+</body>
+</html>
