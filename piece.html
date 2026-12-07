@@ -1,48 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mural · Built-in pieces</title>
+<meta name="theme-color" content="#171a16">
+<title>Mural · Pieces</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="mural.css">
-<style>
-  body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-  #stage{position:relative;flex:1;min-height:0;background:#000}
-  .piece-bar{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap}
-  .piece-bar .hint{margin:0}
-</style>
+<script defer src="mural.js"></script>
+<script defer src="piece.js"></script>
 </head>
-<body>
-<header class="topbar">
-  <a class="wordmark" href="index.html">Mural<span class="dot">.</span></a>
-  <span class="tag">Built-in pieces</span>
-  <span class="spacer"></span>
-  <a class="btn quiet" href="demo.html">Demo wall</a>
-  <a class="btn primary" href="index.html">Host a wall</a>
-</header>
-<div style="padding:12px clamp(16px,4vw,32px);border-bottom:1px solid var(--line);background:var(--card)">
-  <div class="piece-bar">
-    <div class="seg" style="flex:0 1 340px">
-      <button type="button" data-piece="tide" class="active">Tide Lines</button>
-      <button type="button" data-piece="bloom">Bloom</button>
-    </div>
-    <p class="hint">Each piece is a pure function of time. Every screen computes the same frame at the same moment, so the wall slices line up with no streaming.</p>
+<body class="piece-shell">
+<header class="masthead">
+  <div class="shell masthead-inner">
+    <a class="wordmark" href="index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Mural</a>
+    <nav aria-label="Main"><a href="index.html">Host</a><a href="demo.html">Demo</a><a href="piece.html" aria-current="page">Pieces</a></nav>
   </div>
-</div>
-<div id="stage"></div>
-<script src="mural.js"></script>
-<script>
-(function(){
-  const state = Mural.defaultState();
-  const stage = new Mural.Stage(document.getElementById('stage'));
-  stage.setState(state, -1);
-  document.querySelectorAll('[data-piece]').forEach(b=> b.onclick=()=>{
-    document.querySelectorAll('[data-piece]').forEach(x=>x.classList.toggle('active',x===b));
-    state.content.piece = b.dataset.piece; state.epoch = Date.now();
-    stage.setState(state, -1);
-  });
-})();
-</script>
+</header>
+<header class="shell piece-toolbar">
+  <h1>Pieces</h1>
+  <div class="button-row"><label>Piece<select id="pieceSel"></select></label><button class="button secondary" id="playBtn" type="button">Pause</button></div>
+</header>
+<main class="piece-stage" id="stage" aria-label="Generative art"></main>
 </body>
 </html>

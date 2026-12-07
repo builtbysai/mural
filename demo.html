@@ -1,114 +1,49 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171a16">
 <title>Mural · Demo wall</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="mural.css">
+<script defer src="mural.js"></script>
+<script defer src="demo.js"></script>
 </head>
 <body>
-<header class="topbar">
-  <a class="wordmark" href="index.html">Mural<span class="dot">.</span></a>
-  <span class="tag">Demo wall</span>
-  <span class="spacer"></span>
-  <a class="btn primary" href="index.html">Host a real wall</a>
+<header class="masthead">
+  <div class="shell masthead-inner">
+    <a class="wordmark" href="index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Mural</a>
+    <nav aria-label="Main"><a href="index.html">Host</a><a href="demo.html" aria-current="page">Demo</a><a href="piece.html">Pieces</a></nav>
+  </div>
 </header>
-
-<div class="wrap">
-  <p class="lede"><b>One picture, sliced across screens.</b> Each tile below draws only its own slice of the same picture. Move the bezel slider and watch the picture continue behind the gaps, the way it does across real phones. The test pattern checks alignment.</p>
-
-  <section class="block" style="margin-top:var(--s5)" aria-label="Demo controls">
-    <div class="demo-controls">
-      <div>
-        <label class="flabel" for="content">Content</label>
-        <select id="content">
-          <option value="piece:tide">Generative · Tide Lines</option>
-          <option value="piece:bloom">Generative · Bloom</option>
-          <option value="pattern">Test pattern</option>
-          <option value="image">Sample image</option>
-        </select>
-      </div>
-      <div class="pair">
-        <div><label class="flabel" for="cols">Columns</label><input type="number" id="cols" value="2" min="1" max="6"></div>
-        <div><label class="flabel" for="rows">Rows</label><input type="number" id="rows" value="2" min="1" max="6"></div>
-      </div>
-      <div>
-        <div class="slider-row"><label class="flabel" for="bezel" style="margin:0">Bezel gap</label><span class="val"><span id="bezelVal">24</span> px</span></div>
-        <input type="range" id="bezel" min="0" max="160" value="24">
-      </div>
-      <button class="btn primary big" id="playBtn" type="button">Pause</button>
-    </div>
-    <div class="btn-row" style="margin-top:var(--s4)">
-      <button class="btn" id="liveTest" type="button">Open live test (host + tile windows)</button>
-      <a class="btn quiet" href="piece.html">See the built-in pieces</a>
-    </div>
+<main class="shell console demo-console">
+  <header class="page-head">
+    <div><h1>Demo wall</h1><p>Try a wall of screens in this browser.</p></div>
+    <a class="button secondary" href="index.html">Host a wall</a>
+  </header>
+  <section class="demo-frame" aria-labelledby="demoTitle">
+    <header class="stage-bar"><h2 id="demoTitle">Wall simulation</h2><span id="demoCount" role="status"></span></header>
+    <div class="demo-drawing"><div id="wall" aria-hidden="true"></div></div>
   </section>
-
-  <div id="wall" style="margin-top:var(--s5)"></div>
-
-  <p class="hint" style="margin-top:var(--s4)">Every tile runs the same piece from the same clock, so the slices line up frame for frame. On real phones the shared clock comes from the host. The live test opens a host window and a tile window in this browser. They find each other with no server.</p>
-
-  <footer class="foot">
-    <span>Mural. A wall of screens showing one picture.</span>
-    <span class="spacer"></span>
-    <a href="index.html">Host page</a>
-    <a href="piece.html">Built-in pieces</a>
-  </footer>
-</div>
-
-<script src="mural.js"></script>
-<script>
-(function(){
-'use strict';
-const { Stage, defaultState } = Mural;
-const $ = id => document.getElementById(id);
-const state = defaultState();
-state.content = { kind:'piece', piece:'tide', url:'', dataUrl:'' };
-let stages = [];
-
-function rebuild(){
-  const cols = Math.max(1, Math.min(6, +$('cols').value || 2));
-  const rows = Math.max(1, Math.min(6, +$('rows').value || 2));
-  state.grid = { cols, rows, auto:false };
-  state.bezel = +$('bezel').value;
-  $('bezelVal').textContent = state.bezel;
-  const wall = $('wall');
-  stages.forEach(s=>s.destroy()); stages = [];
-  wall.innerHTML = '';
-  wall.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
-  for (let c=0;c<cols*rows;c++){
-    const d = document.createElement('div');
-    d.className='tile';
-    d.innerHTML = `<div class="chip">Tile ${c+1}</div><div style="position:absolute;inset:0"></div>`;
-    wall.appendChild(d);
-    const st = new Stage(d.lastChild);
-    st.setState(state, c, {dx:0,dy:0,scale:1});
-    stages.push(st);
-  }
-}
-function applyContent(){
-  const v = $('content').value;
-  if (v.startsWith('piece:')) state.content = { kind:'piece', piece:v.slice(6), url:'', dataUrl:'' };
-  else if (v==='pattern') state.content = { kind:'pattern', piece:'', url:'', dataUrl:'' };
-  else state.content = { kind:'image', piece:'', url:'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&q=80', dataUrl:'' };
-  state.epoch = Date.now(); state.playing = true; state.freezeT = 0; $('playBtn').textContent='Pause';
-  stages.forEach((s,i)=>s.setState(state,i,{dx:0,dy:0,scale:1}));
-}
-$('cols').onchange = $('rows').onchange = rebuild;
-$('bezel').oninput = ()=>{ state.bezel=+$('bezel').value; $('bezelVal').textContent=state.bezel; stages.forEach((s,i)=>s.setState(state,i,{dx:0,dy:0,scale:1})); };
-$('content').onchange = applyContent;
-$('playBtn').onclick = ()=>{
-  if (state.playing){ state.freezeT=(Date.now()-state.epoch)/1000; state.playing=false; $('playBtn').textContent='Play'; }
-  else { state.epoch=Date.now()-(state.freezeT||0)*1000; state.playing=true; $('playBtn').textContent='Pause'; }
-};
-$('liveTest').onclick = ()=>{
-  const room = Mural.roomCode();
-  window.open('index.html#room='+room, '_blank');
-  setTimeout(()=>window.open('join.html?room='+room, '_blank'), 600);
-};
-rebuild();
-})();
-</script>
+  <div class="demo-tools" aria-label="Demo controls">
+    <label>Show<select id="content">
+      <option value="piece:tide">Tide Lines</option>
+      <option value="piece:bloom">Bloom</option>
+      <option value="pattern">Test pattern</option>
+      <option value="image">Sample image</option>
+    </select></label>
+    <div class="form-grid">
+      <label>Columns<input type="number" id="cols" value="2" min="1" max="6"></label>
+      <label>Rows<input type="number" id="rows" value="2" min="1" max="6"></label>
+    </div>
+    <label class="range-label"><span>Bezel gap <output id="bezelVal" for="bezel">24 px</output></span><input type="range" id="bezel" min="0" max="160" value="24"></label>
+    <button class="button primary" id="playBtn" type="button">Pause</button>
+  </div>
+  <div class="demo-links">
+    <p class="help" id="demoHelp">Adjust the bezel gap to see how the picture continues behind the screen edges.</p>
+    <a class="button secondary" id="liveTest" target="_blank" rel="noopener">Test with browser tabs</a>
+  </div>
+</main>
 </body>
 </html>

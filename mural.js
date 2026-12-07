@@ -176,13 +176,14 @@
      relay (see relay/worker.js). Both carry the same JSON messages. */
   class Transport {
     constructor(room, relayUrl, onMsg) {
-      this.room = room; this.onMsg = onMsg; this.ws = null; this.wsOpen = false;
+      this.room = room; this.onMsg = onMsg; this.ws = null; this.wsOpen = false; this.closed = false;
       this.bc = ('BroadcastChannel' in window) ? new BroadcastChannel('mural:' + room) : null;
       if (this.bc) this.bc.onmessage = e => { if (e.data && e.data._from !== this.me) onMsg(e.data, 'bc'); };
       this.me = Math.random().toString(36).slice(2, 9);
       if (relayUrl) this._connectWs(relayUrl);
     }
     _connectWs(url) {
+      if (this.closed) return;
       const base = url.replace(/\/$/, '');
       const full = base + '/room/' + encodeURIComponent(this.room);
       let ws;
@@ -194,9 +195,15 @@
       };
       ws.onclose = () => {
         this.wsOpen = false;
-        setTimeout(() => this._connectWs(url), 2500);
+        if (!this.closed) this.retry = setTimeout(() => this._connectWs(url), 2500);
       };
       ws.onerror = () => { try { ws.close(); } catch {} };
+    }
+    close() {
+      this.closed = true;
+      clearTimeout(this.retry);
+      this.bc?.close();
+      this.ws?.close();
     }
     send(obj) {
       obj._from = this.me;
@@ -220,7 +227,7 @@
       }
       el.style.overflow = 'hidden';
       el.style.background = '#000';
-      this.node = null; this.kind = null; this.key = '';
+      this.node = null; this.kind = null; this.source = null;
       this.state = null; this.cell = -1; this.cal = { dx: 0, dy: 0, scale: 1 };
       this.clock = new ClockSync();
       this._raf = null; this._lastVidCheck = 0;
@@ -230,11 +237,19 @@
       this.state = state; this.cell = cell;
       if (cal) this.cal = cal;
       const c = state.content;
-      const key = c.kind + '|' + (c.url || '') + '|' + (c.piece || '') + '|' +
-        (c.dataUrl ? c.dataUrl.length : 0);
-      if (key !== this.key) { this.key = key; this._build(); }
+      const source = this.source;
+      if (!source || c.kind !== source.kind || c.url !== source.url ||
+          c.piece !== source.piece || c.dataUrl !== source.dataUrl) {
+        this.source = { ...c };
+        this._build();
+      }
       this._layout();
       if (!this._raf) this._raf = requestAnimationFrame(this._loop);
+    }
+    reload() {
+      if (!this.state) return;
+      this._build();
+      this._layout();
     }
     contentTime() {
       const s = this.state;
@@ -245,6 +260,8 @@
     _build() {
       this.el.innerHTML = '';
       this.node = null;
+      this.media = null;
+      this.onMediaError?.('');
       const c = this.state.content;
       if (c.kind === 'piece' || c.kind === 'pattern') {
         const cv = document.createElement('canvas');
@@ -255,8 +272,11 @@
         wrap.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0';
         const img = document.createElement('img');
         img.style.cssText = 'position:absolute;display:block';
-        img.src = c.dataUrl || c.url || '';
         img.onload = () => this._layout();
+        img.onerror = () => {
+          if (this.media === img) this.onMediaError?.('Image could not load. Check the address or choose another image.');
+        };
+        if (c.dataUrl || c.url) img.src = c.dataUrl || c.url;
         wrap.appendChild(img); this.el.appendChild(wrap); this.node = wrap; this.media = img;
       } else if (c.kind === 'video') {
         const wrap = document.createElement('div');
@@ -264,7 +284,10 @@
         const v = document.createElement('video');
         v.style.cssText = 'position:absolute;display:block';
         v.muted = true; v.playsInline = true; v.loop = true; v.autoplay = true;
-        v.src = c.url || '';
+        v.addEventListener('error', () => {
+          if (this.media === v) this.onMediaError?.('Video could not play. Check the URL and video format.');
+        });
+        if (c.url) v.src = c.url;
         v.addEventListener('loadedmetadata', () => this._layout());
         wrap.appendChild(v); this.el.appendChild(wrap); this.node = wrap; this.media = v;
         v.play().catch(() => {});
@@ -272,6 +295,8 @@
         const f = document.createElement('iframe');
         f.style.cssText = 'position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#000';
         f.src = c.url || 'about:blank';
+        f.title = 'Wall web piece';
+        f.tabIndex = -1;
         this.el.appendChild(f); this.node = f;
       }
       this.kind = c.kind;
@@ -341,7 +366,10 @@
             let diff = target - v.currentTime;
             if (diff > v.duration / 2) diff -= v.duration;
             if (diff < -v.duration / 2) diff += v.duration;
-            if (!this.state.playing) { if (!v.paused) v.pause(); }
+            if (!this.state.playing) {
+              if (!v.paused) v.pause();
+              if (Math.abs(diff) > .05) v.currentTime = target;
+            }
             else {
               if (v.paused) v.play().catch(() => {});
               if (Math.abs(diff) > 0.35) v.currentTime = target;
