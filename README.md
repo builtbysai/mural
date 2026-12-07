@@ -13,31 +13,33 @@ Live: **https://builtbysai.com/mural/** · Demo wall:
 
 ## Try it in 30 seconds (one device)
 
-1. Open the [demo wall](https://builtbysai.com/mural/demo.html) — a
-   simulated 2×2 wall proving the slicing and sync.
-2. Or click **“Open live test”** there: a host window and a tile window
-   open in your browser and connect with no server at all.
+1. Open the [demo wall](https://builtbysai.com/mural/demo.html) to try a
+   simulated 2×2 wall. Change the picture, grid, or bezel gap as it runs.
+2. For a local pairing test, choose **Test with browser tabs**, then select
+   **Open tile** on the host and **Join wall** in the tile tab.
 
-## Run a real wall
+## Run a wall
 
-**Host (laptop):**
+1. Open the [wall console](https://builtbysai.com/mural/) on your host.
+   Mural creates a room when you arrive. Use **Start a new room** in
+   **Connection settings** for a fresh code.
+2. For separate devices, put your relay address in **Connection settings**.
+   When the relay is connected, scan the host's QR on each screen or open
+   the copied join link. For a same-browser wall, use **Open tile** without
+   setting up a relay. The optional relay and its deployment instructions
+   are in [`relay/`](relay/README.md).
+3. On each tile, choose **Join wall**. The picture fills the screen when
+   the host assigns a position. On the host, use the position selectors
+   under **Screens** to match the physical arrangement.
+4. Choose a source under **Show**. For fine alignment, select a screen in
+   the wall preview to open **Arrange & calibrate**. Drag its slice or use
+   the shift and scale controls. The test pattern shows where lines cross
+   screen edges. Tap the picture on a joined device to open **Screen tools**
+   and nudge that device's slice.
 
-1. Open https://builtbysai.com/mural/ — you get a room code and QR.
-2. Pick content: a built-in generative piece, an image, a video URL,
-   any web piece URL, or the test pattern.
-3. Set the grid (auto by default) and bezel compensation. Drag tiles
-   in the preview to calibrate.
-
-**Each phone/tablet:**
-
-1. Scan the QR (or open the join link and enter the code).
-2. Tap **TAP TO JOIN** — the screen goes fullscreen and becomes one
-   tile. Tap again anytime for nudge controls.
-
-**Different networks?** Same-browser walls need nothing. For phones on
-other networks, deploy the tiny relay in [`relay/`](relay/README.md)
-(one Cloudflare Worker, free tier) and paste its `wss://` URL into the
-host page — the QR then carries it automatically.
+The grid still uses rectangular cells. A portrait device can join a
+landscape wall, but it crops its assigned slice to fill its display. Use
+the calibration controls for alignment.
 
 ## How it works
 

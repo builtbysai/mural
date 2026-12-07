@@ -1,203 +1,68 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Mural · Tile</title>
+<meta name="theme-color" content="#171a16">
+<title>Mural · Join a wall</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="mural.css">
+<script defer src="mural.js"></script>
+<script defer src="tile.js"></script>
 </head>
-<body class="join-body">
-<div id="stage"></div>
-<div id="badge"></div>
-
-<div class="overlay" id="joinScreen">
-  <div class="wordmark">Mural<span class="dot">.</span></div>
-  <div>
-    <div class="room-label">Room</div>
-    <div class="room-code" id="roomLabel">····</div>
+<body class="tile-body">
+<div id="stage" class="tile-stage" aria-hidden="true"></div>
+<div id="tileSurface" hidden></div>
+<p id="tileNotice" hidden role="status"></p>
+<button class="button tile-tools-toggle" id="tileTools" type="button" aria-controls="hud" aria-expanded="false" hidden>Screen tools</button>
+<section id="hud" class="tile-hud" aria-labelledby="hudTitle" hidden>
+  <header class="hud-head"><h2 id="hudTitle">Screen tools</h2><button class="button secondary" id="closeTools" type="button">Close</button></header>
+  <p id="hudSub"></p>
+  <p>Nudge this screen’s slice 5 pixels at a time.</p>
+  <div class="nudge-pad" role="group" aria-label="Nudge screen">
+    <button class="button secondary" data-nudge="-5,0" aria-label="Nudge left">←</button>
+    <button class="button secondary" data-nudge="0,-5" aria-label="Nudge up">↑</button>
+    <button class="button secondary" data-nudge="0,5" aria-label="Nudge down">↓</button>
+    <button class="button secondary" data-nudge="5,0" aria-label="Nudge right">→</button>
   </div>
-  <div id="codeEntry" hidden>
-    <input class="code-input" id="codeInput" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code">
+  <div class="button-row">
+    <button class="button secondary" id="hudFs" type="button">Enter fullscreen</button>
+    <button class="button secondary" id="hudLeave" type="button">Leave wall</button>
   </div>
-  <button class="btn primary join-btn" id="joinBtn" type="button">Tap to join</button>
-  <p class="hint" id="joinHint" style="margin:0">This screen becomes one tile of the wall. Lay it flat with the others, then tap.</p>
-  <p class="hint" id="iosHint" style="margin:0" hidden>On iPhone, tap Share, then Add to Home Screen, and open Mural from the icon for true fullscreen.</p>
-</div>
+  <p id="fullscreenStatus" role="status" hidden></p>
+</section>
 
-<div class="overlay" id="waiting" hidden>
-  <div class="wait-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-  <div class="wait-title">Waiting for the host</div>
-  <div class="room-code" id="waitCode" style="font-size:clamp(34px,10vw,52px)"></div>
-  <p class="hint" style="margin:0">Keep the host page open with this code. This screen connects on its own when the host appears.</p>
-</div>
-
-<div id="hud" role="dialog" aria-label="Tile controls">
-  <div class="hud-head"><span class="hud-title" id="hudTitle">Tile</span><span class="hud-sub" id="hudSub"></span></div>
-  <div class="nudge-pad">
-    <button class="btn nudge n-up" data-nudge="0,-5" type="button" aria-label="Nudge up"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-    <button class="btn nudge n-left" data-nudge="-5,0" type="button" aria-label="Nudge left"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
-    <button class="btn nudge n-down" data-nudge="0,5" type="button" aria-label="Nudge down"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button>
-    <button class="btn nudge n-right" data-nudge="5,0" type="button" aria-label="Nudge right"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
-  </div>
-  <div class="hud-actions">
-    <button class="btn" id="hudFs" type="button">Fullscreen</button>
-    <button class="btn" id="hudPattern" type="button" aria-expanded="false">Aligning?</button>
-    <button class="btn quiet" id="hudLeave" type="button">Leave wall</button>
-  </div>
-  <p class="hint hud-help" id="hudHelp" hidden>Ask the host to switch the content to Test pattern. Then nudge this screen until the lines and the circle run straight across the gap. Fine calibration lives on the host page.</p>
-  <p class="hint hud-help">Arrows move this screen's window a few pixels at a time. Tap the picture to hide these controls.</p>
-</div>
-
-<script src="mural.js"></script>
-<script>
-(function(){
-'use strict';
-const { Stage, Transport } = Mural;
-const $ = id => document.getElementById(id);
-const qs = new URLSearchParams(location.search);
-let room = (qs.get('room') || '').toUpperCase();
-const relay = qs.get('relay') || 'wss://mural-relay.saihanswissle.workers.dev';
-
-let tileId = sessionStorage.getItem('mural_tile_id_tab') || localStorage.getItem('mural_tile_id');
-if (!tileId){ tileId = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2)); localStorage.setItem('mural_tile_id', tileId); }
-
-if (!room){ $('codeEntry').hidden = false; $('roomLabel').textContent=''; }
-else $('roomLabel').textContent = room;
-$('waitCode').textContent = room;
-if (/iPhone/.test(navigator.userAgent) && !navigator.standalone) $('iosHint').hidden = false;
-
-const stage = new Stage($('stage'));
-let state = null, joined = false, transport = null, lastStateAt = 0;
-
-function myCal(){
-  const t = state && state.tiles ? state.tiles[tileId] : null;
-  return t ? { dx:t.dx||0, dy:t.dy||0, scale:t.scale||1 } : { dx:0, dy:0, scale:1 };
-}
-function myCell(){
-  const t = state && state.tiles ? state.tiles[tileId] : null;
-  return t ? t.cell : -2;
-}
-let badgeTimer = null;
-function showBadge(){
-  $('badge').style.display='block';
-  clearTimeout(badgeTimer);
-  badgeTimer = setTimeout(()=>{ if (!$('hud').classList.contains('show')) $('badge').style.display='none'; }, 4000);
-}
-function applyState(){
-  if (!state) return;
-  const cell = myCell();
-  if (cell < 0){ showWaiting('Connected. Waiting for the host to give this screen a cell.'); return; }
-  $('waiting').hidden = true;
-  stage.setState(state, cell, myCal());
-  const { cols, rows } = state.grid;
-  const cx = cell % cols, cy = Math.floor(cell / cols);
-  $('badge').textContent = `Tile ${cell+1} · row ${cy+1}, col ${cx+1} of ${cols}×${rows}`;
-  showBadge();
-  $('hudTitle').textContent = `Tile ${cell+1} of ${cols*rows}`;
-  $('hudSub').textContent = `row ${cy+1}, column ${cx+1} · ${innerWidth}×${innerHeight}`;
-}
-function showWaiting(msg){
-  if (!joined) return;
-  $('waiting').hidden = false;
-  if (msg) $('waiting').querySelector('.hint').innerHTML = msg;
-}
-function sendHello(){
-  if (!transport) return;
-  transport.send({ type:'hello', id:tileId, w:innerWidth, h:innerHeight, dpr:devicePixelRatio||1 });
-}
-function onMsg(m){
-  if (m.type === 'state'){
-    state = m.state; lastStateAt = Date.now();
-    applyState();
-  } else if (m.type === 'sync'){
-    stage.clock.addBeacon(m.hostNow, Date.now());
-  } else if (m.type === 'pong' && m.to === tileId){
-    stage.clock.addPong(m.t0, m.hostNow, Date.now());
-  } else if (m.type === 'reid' && m.to === transport.me){
-    // Another live tab already owns our stored id (same-device test
-    // windows share localStorage). Adopt a per-tab id and re-join.
-    tileId = m.newId;
-    sessionStorage.setItem('mural_tile_id_tab', tileId);
-    sendHello();
-  } else if (m.type === 'reload'){
-    if (state) stage.setState(state, myCell(), myCal());
-  }
-}
-function connect(){
-  transport = new Transport(room, relay || null, onMsg);
-  transport.onWsOpen = sendHello;
-  sendHello();
-  setInterval(()=>{ transport.send({ type:'alive', id:tileId }); }, 3000);
-  setInterval(()=>{ transport.send({ type:'ping', id:tileId, t0:Date.now() }); }, 5000);
-  setInterval(()=>{
-    if (joined && Date.now()-lastStateAt > 7000){ showWaiting(); sendHello(); }
-  }, 4000);
-}
-async function keepAwake(){
-  try {
-    await navigator.wakeLock.request('screen');
-    document.addEventListener('visibilitychange', async ()=>{
-      if (document.visibilityState==='visible'){ try{ await navigator.wakeLock.request('screen'); }catch{} sendHello(); }
-    });
-  } catch {}
-}
-function goFullscreen(){
-  const el = document.documentElement;
-  try {
-    const p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
-    if (p && p.catch) p.catch(()=>{});
-  } catch {}
-}
-$('joinBtn').onclick = ()=>{
-  if (!room){
-    room = $('codeInput').value.trim().toUpperCase();
-    if (room.length < 3){ $('joinHint').textContent='Enter the room code from the host screen.'; return; }
-    $('roomLabel').textContent = room; $('waitCode').textContent = room;
-  }
-  joined = true;
-  $('joinScreen').hidden = true;
-  showWaiting();
-  goFullscreen(); keepAwake(); connect();
-};
-
-// HUD: tap picture to toggle, auto-hides after 5s idle
-let hudTimer = null;
-function hudWake(){
-  clearTimeout(hudTimer);
-  hudTimer = setTimeout(()=>{ $('hud').classList.remove('show'); $('badge').style.display='none'; }, 5000);
-}
-function toggleHud(){
-  const show = !$('hud').classList.contains('show');
-  $('hud').classList.toggle('show', show);
-  $('badge').style.display = show ? 'block' : 'none';
-  if (show) hudWake(); else clearTimeout(hudTimer);
-}
-$('stage').addEventListener('click', toggleHud);
-document.querySelectorAll('[data-nudge]').forEach(b=> b.onclick = e=>{
-  e.stopPropagation();
-  const [dx,dy] = b.dataset.nudge.split(',').map(Number);
-  const cal = myCal();
-  const next = { dx: cal.dx+dx, dy: cal.dy+dy, scale: cal.scale };
-  if (state && state.tiles[tileId]) Object.assign(state.tiles[tileId], next);
-  transport.send({ type:'cal', id:tileId, ...next });
-  applyState(); hudWake();
-});
-$('hudFs').onclick = e=>{ e.stopPropagation(); goFullscreen(); hudWake(); };
-$('hudPattern').onclick = e=>{
-  e.stopPropagation();
-  const help = $('hudHelp');
-  help.hidden = !help.hidden;
-  e.currentTarget.setAttribute('aria-expanded', String(!help.hidden));
-  hudWake();
-};
-$('hudLeave').onclick = e=>{ e.stopPropagation(); location.href = 'index.html'; };
-let rzT=null;
-addEventListener('resize', ()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ sendHello(); applyState(); }, 250); });
-})();
-</script>
+<main>
+  <section class="tile-view" id="joinScreen" aria-labelledby="joinTitle">
+    <div class="tile-ticket">
+      <a class="wordmark" href="index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Mural</a>
+      <h1 id="joinTitle">Join a wall</h1>
+      <p id="linkedRoom" hidden>Room <strong class="tile-code" id="roomLabel"></strong></p>
+      <p>A slice of the wall will fill this screen.</p>
+      <form id="joinForm">
+        <label id="codeEntry" hidden>Room code<input id="codeInput" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <button class="button primary" id="joinBtn" type="submit">Join wall</button>
+        <details class="drawer" id="manualRelay" hidden>
+          <summary>Have a relay address?</summary>
+          <label>WebSocket relay<input type="url" id="relayInput" placeholder="wss://your-relay.example" autocomplete="off" spellcheck="false"></label>
+        </details>
+      </form>
+    </div>
+  </section>
+  <section class="tile-view" id="waiting" aria-labelledby="waitTitle" hidden>
+    <div class="tile-ticket">
+      <h2 id="waitTitle" tabindex="-1">Finding the host</h2>
+      <p id="tileStatus" role="status"></p>
+      <p>Room <strong id="waitCode" class="tile-code"></strong></p>
+      <div class="button-row">
+        <button class="button primary" id="retry" type="button" hidden>Retry connection</button>
+        <a class="button secondary" href="join.html">Change room</a>
+      </div>
+    </div>
+  </section>
+</main>
 </body>
 </html>
